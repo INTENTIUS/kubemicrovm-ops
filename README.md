@@ -3,7 +3,7 @@
 > **This repository is retired and archived.** Its pieces now live elsewhere:
 >
 > - **Running KubeMicroVM locally with no AWS account:** m80's [`uat/up.sh`](https://github.com/INTENTIUS/m80/blob/main/uat/README.md), or KubeMicroVM's own `make full`.
-> - **Failure drills** (a failed build, a failed connector, a quota refusal): `just uat-drills` in [m80](https://github.com/INTENTIUS/m80/blob/main/docs/kubemicrovm.md).
+> - **Failure drills** (a failed build, a failed connector, a quota refusal): m80's [`uat/drills.sh`](https://github.com/INTENTIUS/m80/blob/main/docs/kubemicrovm.md).
 > - **Seeing it in behold:** [Look at a KubeMicroVM cluster](https://intentius.io/behold/using/kubemicrovm/).
 >
 > The live EKS target, the tiers and the generated pipelines are kept here as they are and are not maintained.
