@@ -35,7 +35,7 @@ If any of that does not happen, `just doctor` walks floci, the cluster, m80, the
 
 ### What the local target cannot cover
 
-The operator calls four AWS SDK clients, and those are what floci and m80 intercept. What AWS does downstream of them — assuming the build role, fetching your artifact, creating the connector's ENIs — happens inside a service implementation, with no request to redirect and no endpoint to override. So the local target validates that the estate declares and reconciles correctly. It does not validate that AWS will accept the roles at runtime, and nothing runs your code.
+The operator calls four AWS SDK clients. m80 intercepts three of them (`lambdamicrovms`, `lambdacore`, `sts`); Service Quotas is not emulated, and the operator falls back to configured values. What AWS does downstream of them — assuming the build role, fetching your artifact, creating the connector's ENIs — happens inside a service implementation, with no request to redirect and no endpoint to override. So the local target validates that the estate declares and reconciles correctly. It does not validate that AWS will accept the roles at runtime, and nothing runs your code.
 
 The Kubernetes half is not emulated at all: real cluster, real operator, real custom resources, real admission webhook.
 
@@ -57,7 +57,7 @@ An **adoption seam** is whether the kit provisions a prerequisite, references on
 | `src/aws-plane/` | S3 bucket, build role, operator role, pod identity association |
 | `src/golden-image/` | The operator-less `MicrovmApp` path, behind a seam that is off by default |
 | `src/workload/` | Namespaces and the five custom resources |
-| `crds/` | KubeMicroVM's CRDs, pinned to chart 1.0.11 |
+| `crds/` | KubeMicroVM's CRDs, pinned to chart 1.0.12 |
 | `test/tier-matrix.test.ts` | Builds every tier and checks each field against those CRDs |
 | `.chant/rules/` | KMV rules that read one file — a memory size, a required field, an enum |
 | `.chant/policies/` | KMV rules that read the whole build — namespace labels, reference resolution |

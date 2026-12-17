@@ -90,7 +90,7 @@ export const operator: Component = {
         kind: "shell",
         cmd: "bash scripts/install/operator-env-patches.sh",
         reason:
-          "two upstream workarounds with issue numbers (KubeMicroVM#50, #52) — kubectl set env after the release, because the chart drops env keys it does not template; deleted when upstream lands them",
+          "two workarounds for chart 1.0.12 — kubectl set env after the release, because the chart drops env keys it does not template; deleted when the chart pin moves to a version that carries them",
       },
     ]),
   ],

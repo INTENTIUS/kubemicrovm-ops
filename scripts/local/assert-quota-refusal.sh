@@ -50,10 +50,17 @@ if [ -z "${current}" ]; then
     exit 1
 fi
 
+# Keep the failure-injection flag if the running m80 has it, so break-it still
+# works after this check.
+inject_arg=""
+case "${current}" in
+    *-enable-injection*) inject_arg=',"-enable-injection"' ;;
+esac
+
 kubectl -n "${OPERATOR_NS}" patch deploy/m80 --type=json -p "$(cat <<PATCH
 [{"op":"replace","path":"/spec/template/spec/containers/0/args","value":
   ["-addr",":${M80_PORT:-4290}","-build-delay","500ms",
-   "-max-account-memory-mib","${CEILING}","-serve-sts"]}]
+   "-max-account-memory-mib","${CEILING}","-serve-sts"${inject_arg}]}]
 PATCH
 )" >/dev/null || { echo "could not patch m80's ceiling" >&2; exit 1; }
 

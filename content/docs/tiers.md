@@ -40,7 +40,7 @@ Two things that table corrects, because both are easy to assume the other way ro
 
 **A replica set's `template` is the MicroVM spec inline.** There is no metadata wrapper the way there is in a Kubernetes `ReplicaSet`, so the same object serves both shapes and the kit builds it once.
 
-**There is no service default for the idle policy.** `minimal` originally declared none, on the assumption the service would supply one. The real service refuses the create — `ValidationException: Value null at 'idlePolicy.maxIdleDurationSeconds'` — and m80 had been accepting the null, which is how the assumption survived a month of local runs (filed as an m80 fidelity gap). The CRD carries the same three fields flat on the VM spec, so `minimal` declares them there rather than growing a class it has no other use for.
+**There is no service default for the idle policy.** The real service refuses a create without one — `ValidationException: Value null at 'idlePolicy.maxIdleDurationSeconds'` — and m80 v0.5.0 validates `idlePolicy` the same way, so `minimal` declares one. The CRD carries the same three fields flat on the VM spec, so `minimal` declares them there rather than growing a class it has no other use for.
 
 The memory sizes named here are the service's five runtime profiles (512, 1024, 2048, 4096, 8192). They are unrelated to deployment tiers and the collision in the word is unfortunate. Where the docs say "tier" without qualification they mean the deployment tier in this table.
 
@@ -68,7 +68,7 @@ The Kubernetes half of the local target is not emulated at all. It is a real clu
 
 The kit's own claim about local testing has to be bounded, in the same place a reader meets the claim, or the boundary gets discovered at the worst moment.
 
-The operator calls exactly four AWS SDK clients: `lambdamicrovms`, `lambdacore`, `sts` and `servicequotas`. Those calls are what the local target intercepts. What it cannot intercept is what AWS then does because of them. Handed a build role ARN and an S3 URI, the real MicroVMs service assumes that role and fetches that object itself, inside AWS's implementation of a service being called. There is no request to redirect and no endpoint to override. The same holds for the connector operator role, for the ENIs EC2 creates against it, and for every real IAM authorisation decision.
+The operator calls exactly four AWS SDK clients: `lambdamicrovms`, `lambdacore`, `sts` and `servicequotas`. The local target intercepts the first three; Service Quotas is not emulated and the operator falls back to configured values. What it cannot intercept is what AWS then does because of them. Handed a build role ARN and an S3 URI, the real MicroVMs service assumes that role and fetches that object itself, inside AWS's implementation of a service being called. There is no request to redirect and no endpoint to override. The same holds for the connector operator role, for the ENIs EC2 creates against it, and for every real IAM authorisation decision.
 
 So the local target validates that the estate declares and reconciles correctly. It does not validate that AWS will accept the roles at runtime. That distinction is the one thing on this page most worth carrying into the README.
 
@@ -132,4 +132,4 @@ Everything not marked deployed is the narrower claim `test/tier-matrix.test.ts` 
 
 The two deployed runs found four things a schema check could not, all in [Running the local target]({{< relref "local-target" >}}). Each was accepted at apply time and failed later.
 
-What is proven beneath the kit, rather than by it: m80 answers 29 of 29 MicroVMs operations against fixtures recorded from live AWS, and 50 of 63 cases of KubeMicroVM's own UAT suite pass against it with every failure accounted for. Three of those failures were issues in the operator rather than the emulator, and all three are filed upstream.
+What is proven beneath the kit, rather than by it: m80 answers 29 of 29 MicroVMs operations against fixtures recorded from live AWS, and 68 of 72 cases of KubeMicroVM's own UAT suite pass against it at v1.0.19 with every failure accounted for, run as m80's `uat.yml` does.
