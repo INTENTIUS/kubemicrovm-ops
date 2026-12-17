@@ -98,7 +98,7 @@ That makes this the mixed-substrate case behold's own pitch describes and its tw
 
 **Drift you can cause on purpose.** The two planes can genuinely disagree, because the operator reconciles one against the other — and `just break-it` makes them disagree on demand, through m80's failure-injection levers. Against a real account you cannot ask a subnet to run out of addresses; here it is a POST. That is what makes the drift colouring demonstrable rather than something to wait for.
 
-Needs a behold checkout beside this one — behold is not published to npm, so there is no `npx` path. `BEHOLD_DIR` points at one elsewhere.
+With no behold checkout beside this one, `just view` runs the published `@intentius/behold` CLI through `npx`. A checkout at `../behold`, or wherever `BEHOLD_DIR` points, is used instead when present. [See it in behold]({{< relref "see-it-in-behold" >}}) is the walk from a fresh clone.
 
 ## What behold is not, here
 

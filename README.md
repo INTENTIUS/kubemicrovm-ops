@@ -27,6 +27,8 @@ just view                     # both substrates in one graph, coloured by drift
 just local-down
 ```
 
+The same path with a tour of what to look at is on [See it in behold](content/docs/see-it-in-behold.md).
+
 Swap the tier for `prod` or `prod-ha` and the same command deploys a class, a VPC egress connector, and a replica set instead of a single VM.
 
 If any of that does not happen, `just doctor` walks floci, the cluster, m80, the operator and the estate in dependency order and prints the command to run about whichever one is wrong.
