@@ -23,7 +23,8 @@ jobs:
           submodules: recursive
       - uses: peaceiris/actions-hugo@v3
         with:
-          hugo-version: 'latest'
+          # Pinned: 'latest' (0.172.3) installed without the extended build and failed on Sass.
+          hugo-version: '0.169.0'
           # The hugo-book theme's stylesheet is SCSS, which only the extended
           # build transpiles.
           extended: true
