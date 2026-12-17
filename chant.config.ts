@@ -167,7 +167,7 @@ export default {
     // unpinned — whatever jetstack shipped that morning.
     certManagerVersion: { type: "string", default: "v1.21.1", env: "CERT_MANAGER_VERSION" },
     // The MicroVMs emulator (local target only). v0.4.0 is the floor: an m80
-    // that does not know a flag exits rather than ignoring it (m80#65/#74).
+    // that does not know a flag exits rather than ignoring it.
     m80Image: { type: "string", default: "ghcr.io/intentius/m80:v0.5.0", env: "M80_IMAGE" },
     m80Port: { type: "string", default: "4290", env: "M80_PORT" },
     m80MaxAccountMemoryMib: { type: "string", default: "262144", env: "MAX_ACCOUNT_MEMORY_MIB" },

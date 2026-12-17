@@ -33,6 +33,13 @@ describe("local-substrate declares m80 on the local target only", () => {
     expect(yaml).toContain("-enable-injection");
   });
 
+  test("M80_ENABLE_INJECTION=false drops the flag; other values are refused", () => {
+    const off = build({ AWS_ENDPOINT_URL: "http://localhost:4566", M80_ENABLE_INJECTION: "false" });
+    expect(off).toContain("-serve-sts");
+    expect(off).not.toContain("-enable-injection");
+    expect(() => build({ AWS_ENDPOINT_URL: "http://localhost:4566", M80_ENABLE_INJECTION: "0" })).toThrow();
+  });
+
   test("the image pin is the declared parameter, overridable per run", () => {
     const yaml = build({ AWS_ENDPOINT_URL: "http://localhost:4566", M80_IMAGE: "ghcr.io/intentius/m80:v9.9.9" });
     expect(yaml).toContain("m80:v9.9.9");

@@ -90,7 +90,7 @@ Exporting the local target is the thing that makes this safe to publish. The bun
 just view       # open it in behold
 ```
 
-This page used to say there was no emulator path for this estate, because when it was written no local emulator implemented the MicroVM API. [m80](https://github.com/INTENTIUS/m80) is that emulator, released and running in this repo's CI on every push, so the local loop it described as hypothetical is the one `./go` runs.
+[m80](https://github.com/INTENTIUS/m80) emulates the MicroVM API and runs in this repo's CI on every push, so the local loop is the one `./go` runs.
 
 `just view` uses `behold serve --env`, not `behold preview`. The difference matters here: preview stops after Docker and Floci — the substrates its Loom demo needs — and never detects k3d, so a KubeMicroVM estate previewed shows the AWS plane and none of the Kubernetes one. `serve --env` turns on the live overlay, which reads through `chant lifecycle diff --live` against the cluster `chant.config.ts` binds.
 

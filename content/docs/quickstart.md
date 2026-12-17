@@ -123,7 +123,7 @@ Deletes the k3d cluster and the floci container. Nothing was ever in AWS, so the
 
 ## What this did not prove
 
-The local target intercepts the four AWS SDK clients the operator calls. What AWS does downstream of them — assuming the build role, fetching your artifact, creating the connector's ENIs — happens inside a service implementation, with no request to redirect. So a green run here says the estate declares and reconciles correctly. It does not say AWS will accept the roles at runtime, and nothing ran your code.
+The local target intercepts three of the four AWS SDK clients the operator calls (Service Quotas is not emulated). What AWS does downstream of them — assuming the build role, fetching your artifact, creating the connector's ENIs — happens inside a service implementation, with no request to redirect. So a green run here says the estate declares and reconciles correctly. It does not say AWS will accept the roles at runtime, and nothing ran your code.
 
 The Kubernetes half is not emulated at all. Real cluster, real operator, real custom resources, real admission webhook — which is why the tier changes above are checked by the same webhook that would check them on EKS.
 

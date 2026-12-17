@@ -6,8 +6,8 @@
 # Everything else here tests success. The estate applies, the operator
 # reconciles, the image reaches SUCCESSFUL and the VM reaches Running. What the
 # kit does when a build fails or a connector cannot be created was untested,
-# and until m80#56 gave the injection levers an HTTP surface it was untestable
-# from outside the emulator's own process.
+# and the injection levers have an HTTP surface so it is testable from outside
+# the emulator's own process.
 #
 # Against real AWS you cannot ask EC2 to run a subnet out of addresses. Against
 # m80 you can, on demand, which is most of the argument for having an emulator
@@ -80,17 +80,13 @@ arm() {
     local body="$1" out
     out="$(curl -sf -X POST "${M80}/_m80/inject" -d "${body}" 2>/dev/null)"
     if [ -z "${out}" ]; then
-        fail "m80 refused the lever, which is one of two things and not the estate.
+        fail "m80 refused the lever, which is the -enable-injection flag missing and not the estate.
 
-    The flag is off. local-up.sh leaves -enable-injection off by default:
-        M80_ENABLE_INJECTION=1 just prod-ha-local-e2e
-
-    Or the image has no such flag. -enable-injection landed on m80 main
-    after v0.3.0 was tagged, so no published image carries it (m80#74) and
-    turning it on with one crashloops m80 rather than being ignored. Until
-    a release carries it, this needs a build of m80 main:
-        docker build -t m80:main ~/checkouts/m80
-        M80_IMAGE=m80:main M80_ENABLE_INJECTION=1 just prod-ha-local-e2e
+    local-up.sh turns injection on by default, so either it was declined
+    (M80_ENABLE_INJECTION=false) or m80 is older than v0.4.0, the first
+    release that carries the flag. Bring the stack up with injection on and
+    an m80 image at v0.4.0 or newer:
+        M80_ENABLE_INJECTION=true just prod-ha-local-e2e
 
     body was: ${body}"
     fi

@@ -12,7 +12,7 @@ What `just <tier>-local-e2e` actually stands up, what each piece is for, and the
 | Piece | Serves | Why it is there |
 |-------|--------|-----------------|
 | floci | S3, IAM, CloudFormation | The prerequisites the operator needs to exist before it does anything: the artifact bucket, the build role, the operator role |
-| m80 | The MicroVMs API, and `sts:GetCallerIdentity` | The four AWS SDK clients the operator itself calls |
+| m80 | The MicroVMs API (`lambdamicrovms`), network connectors (`lambdacore`), and `sts:GetCallerIdentity` | Three of the operator's four AWS SDK clients. The fourth, Service Quotas, is not emulated: the operator's quota discovery is off by default and falls back to configured values |
 | k3d | Kubernetes | Not emulated. Real cluster, real operator, real webhook |
 | cert-manager | The operator's webhook certificates | The chart declares a `Certificate` and an `Issuer` and will not start without the CRDs behind them |
 
@@ -27,11 +27,11 @@ Both emulators answer as account `000000000000`, so a bucket and a role ARN mint
 
 Every piece is overridable: `FLOCI_PORT`, `FLOCI_IMAGE`, `FLOCI_CONTAINER`, `M80_IMAGE`, `M80_PORT`, `M80_ENABLE_INJECTION`, `CLUSTER`, `CHART_VERSION`, `RECREATE_CLUSTER`. Two are worth knowing about by default.
 
-**Re-running is safe.** A cluster that is already up is reused rather than replaced, so `./go` twice does not destroy what the first one built — which matters because behold wires its substrate **Bring up** button to this same script, and a click on a healthy estate used to tear it down. floci is the exception: it is replaced on every run, because `aws cloudformation deploy` calls `GetTemplateSummary` and floci does not implement it ([#45](https://github.com/INTENTIUS/kubemicrovm-ops/issues/45)) — a fresh floci keeps the AWS plane on the create path. Every name the stack produces is deterministic, so what the operator references comes back identical. `RECREATE_CLUSTER=1` rebuilds the cluster too, which is what you want after changing m80's flags, since those live in the deployment's args.
+**Re-running is safe.** A cluster that is already up is reused rather than replaced, so `./go` twice does not destroy what the first one built — which matters because behold wires its substrate **Bring up** button to this same script, so a click on a healthy estate leaves it as it is. floci is the exception: it is replaced on every run, because `aws cloudformation deploy` calls `GetTemplateSummary` and floci does not implement it — a fresh floci keeps the AWS plane on the create path. Every name the stack produces is deterministic, so what the operator references comes back identical. `RECREATE_CLUSTER=1` rebuilds the cluster too, which is what you want after changing m80's flags, since those live in the deployment's args.
 
-**Stock floci is enough, for now.** Everything the AWS plane declares — an S3 bucket, a bucket policy, two IAM roles and three managed policies — creates cleanly on `floci/floci:latest` from Docker Hub. That was worth checking rather than assuming: an earlier version of this page said the fork was required, and it was not, because the one upstream gap that would bite is CloudFormation dropping a security group's rules and tags, and this kit declares no security groups. Point `FLOCI_IMAGE` at a build of [lex00/floci](https://github.com/lex00/floci) if the estate grows one.
+**Stock floci is enough, for now.** Everything the AWS plane declares — an S3 bucket, a bucket policy, two IAM roles and three managed policies — creates cleanly on `floci/floci:latest` from Docker Hub. The one upstream gap that would bite is CloudFormation dropping a security group's rules and tags, and this kit declares no security groups. Point `FLOCI_IMAGE` at a build of [lex00/floci](https://github.com/lex00/floci) if the estate grows one.
 
-**m80 needs v0.4.0 or newer, and the published image is one.** The harness runs m80 with two flags it must know: `-serve-sts`, which answers the operator's startup gate, and `-enable-injection`, which arms the failure levers below. An unknown flag is not ignored — the binary exits, so an older tag crashloops rather than degrading. v0.3.0 carries the first ([m80#65](https://github.com/INTENTIUS/m80/issues/65)) and v0.4.0 the second ([m80#74](https://github.com/INTENTIUS/m80/issues/74)), and the pinned default is v0.5.0; earlier versions of this page told you to build from source, which is no longer necessary.
+**m80 needs v0.4.0 or newer, and the published image is one.** The harness runs m80 with two flags it must know: `-serve-sts`, which answers the operator's startup gate, and `-enable-injection`, which arms the failure levers below. An unknown flag is not ignored — the binary exits, so an older tag crashloops rather than degrading. v0.3.0 carries the first and v0.4.0 the second, and the pinned default is v0.5.0, so no build from source is needed.
 
 Point `M80_IMAGE` at your own build to test a change to m80 itself. A locally built image is in no registry, so the script imports it into the cluster for you:
 
@@ -65,13 +65,13 @@ kubectl -n kube-microvm set env deploy/kube-microvm-operator \
     AWS_ENDPOINT_URL_STS=http://m80.kube-microvm.svc.cluster.local:4290
 ```
 
-The chart templates only the `app.envs` keys it knows, so anything else is dropped silently — [KubeMicroVM#52](https://github.com/codriverlabs/KubeMicroVM/issues/52). And the operator's startup gate calls `sts:GetCallerIdentity` with no endpoint override of its own, so without `AWS_ENDPOINT_URL_STS` pointed back at m80 the health check reports `awsConnectivity: false` forever, readiness never passes, and every custom resource create fails with `no endpoints available` — [KubeMicroVM#50](https://github.com/codriverlabs/KubeMicroVM/issues/50). Both maintainer replies say a fix is intended; when they land, these two lines go.
+The chart templates only the `app.envs` keys it knows, so anything else is dropped silently. And the operator's startup gate calls `sts:GetCallerIdentity` with no endpoint override of its own, so without `AWS_ENDPOINT_URL_STS` pointed back at m80 the health check reports `awsConnectivity: false` forever, readiness never passes, and every custom resource create fails with `no endpoints available`. The chart is pinned at 1.0.12, which has neither fix, so the kit applies both patches after the install.
 
 ## Breaking it on purpose
 
 Everything above tests that things work. The other half — what the estate does when a build fails or a connector cannot be created — is the half nobody can rehearse on a real account, because you cannot ask EC2 to run a subnet out of addresses and you cannot ask CodeBuild to fail on request.
 
-Against m80 you can. It ships failure-injection levers, and since [m80#56](https://github.com/INTENTIUS/m80/issues/56) they have an HTTP surface rather than being reachable only from Go:
+Against m80 you can. It ships failure-injection levers, and they have an HTTP surface:
 
 ```sh
 just break-it prod-ha
@@ -85,9 +85,9 @@ It is destructive to the estate on purpose. `just apply-tier <tier>` puts it bac
 
 ### It needs v0.4.0 or newer; the pin is v0.5.0
 
-`local-up.sh` passes `-enable-injection` and leaves it on. This page used to say the opposite, and said it for a real reason: the flag landed on m80 main seven hours after v0.3.0 was tagged, so for a while no published image carried it ([m80#74](https://github.com/INTENTIUS/m80/issues/74)) and turning it on crashloopped the emulator — an unknown flag is not ignored, the binary exits. v0.4.0 carries it, and so does the pinned v0.5.0, so the levers work out of the box and `local-e2e` runs `just break-it prod-ha` on every push.
+`local-up.sh` passes `-enable-injection` and leaves it on. An unknown flag is not ignored, the binary exits, so an m80 older than v0.4.0 crashloops. v0.4.0 carries the flag, and so does the pinned v0.5.0, so the levers work out of the box and `local-e2e` runs `just break-it prod-ha` on every push.
 
-On by default because a throwaway k3d cluster is exactly where that trade is worth making. Nothing under `/_m80/` is signed, which is why m80 leaves the flag off by default and is right to, and which matters not at all on a laptop cluster whose whole purpose is provoking failures. `M80_ENABLE_INJECTION=0` declines it, and `just break-it` then says so.
+On by default because a throwaway k3d cluster is exactly where that trade is worth making. Nothing under `/_m80/` is signed, which is why m80 leaves the flag off by default and is right to, and which matters not at all on a laptop cluster whose whole purpose is provoking failures. `M80_ENABLE_INJECTION=false` declines it (the value is `true` or `false`), and `just break-it` then says so.
 
 An older `M80_IMAGE` will not do — the same unknown-flag exit applies, so pointing it at v0.3.0 crashloops the stand-up rather than degrading it.
 
@@ -97,7 +97,7 @@ The seven reason codes are the service model's own: `SubnetOutOfIPAddresses` is 
 
 Every script here pins its kubectl calls to the cluster this project created, via `KMV_KUBE_CONTEXT` and `scripts/lib-kube.sh`. Your active context is not consulted and not changed.
 
-That is not tidiness. `doctor` used to check the right cluster was reachable and then query whichever context happened to be active, so on a machine with a second cluster it reported a perfectly healthy estate as three failures — and `just break-it` and `just quota-refusal`, which delete custom resources and patch a deployment, would have aimed at the same wrong cluster. On a laptop whose active context was a real EKS cluster, that is not a cosmetic bug.
+That is not tidiness. `just break-it` and `just quota-refusal` delete custom resources and patch a deployment, so aimed at the wrong cluster they would do real damage, for example on a laptop whose active context is a real EKS cluster. `doctor` queries the same pinned cluster, so a second cluster on the machine does not turn a healthy estate into failures.
 
 The install scripts under `scripts/install/` deliberately do **not** default the context: they are shared with the real target, where a k3d context would be the wrong cluster entirely. They take it from the environment, which `local-up.sh` exports and `live-up.sh` does not.
 

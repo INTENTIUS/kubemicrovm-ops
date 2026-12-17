@@ -53,7 +53,7 @@ FLOCI_CONTAINER="${FLOCI_CONTAINER:-floci}"
 # Pinned rather than :latest, and v0.4.0 or newer is required: the args below
 # pass -serve-sts and -enable-injection, and an m80 that does not know a flag
 # exits rather than ignoring it — so an older tag does not degrade, it
-# crashloops (m80#65 for the first flag, m80#74 for the second).
+# crashloops.
 M80_IMAGE="${M80_IMAGE:-ghcr.io/intentius/m80:v0.5.0}"
 M80_PORT="${M80_PORT:-4290}"
 CHART_VERSION="${CHART_VERSION:-1.0.12}"
@@ -70,16 +70,16 @@ MAX_ACCOUNT_MEMORY_MIB="${MAX_ACCOUNT_MEMORY_MIB:-262144}"
 # by default and is right to, and which matters not at all on a laptop cluster
 # whose whole purpose is provoking failures.
 #
-# It was off until v0.4.0, because the flag existed on m80 main and in no
-# published image (m80#74). Requires that release or newer.
+# Requires m80 v0.4.0 or newer; an m80 that does not know a flag exits rather
+# than ignoring it.
 #
-# M80_ENABLE_INJECTION=0 declines it, and `just break-it` then says so.
-M80_ENABLE_INJECTION="${M80_ENABLE_INJECTION:-1}"
-if [ "${M80_ENABLE_INJECTION}" = "1" ]; then
-    INJECT_ARG=', "-enable-injection"'
-else
-    INJECT_ARG=""
-fi
+# M80_ENABLE_INJECTION=false declines it, and `just break-it` then says so.
+# The value goes to chant as a param, which accepts "true" or "false" only.
+M80_ENABLE_INJECTION="${M80_ENABLE_INJECTION:-true}"
+case "${M80_ENABLE_INJECTION}" in
+    true|false) export M80_ENABLE_INJECTION ;;
+    *) echo "M80_ENABLE_INJECTION must be true or false, got '${M80_ENABLE_INJECTION}'" >&2; exit 2 ;;
+esac
 
 STACK_NAME="${STACK_NAME:-kubemicrovm-ops-aws-plane}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -91,7 +91,7 @@ export AWS_REGION
 export KMV_TIER="${TIER}"
 
 # Every kubectl call from here on, and from the install scripts the Op runs,
-# goes to this cluster and no other (#44). Exported because the Op shells those
+# goes to this cluster and no other. Exported because the Op shells those
 # scripts as separate processes; scripts/lib-kube.sh turns it into a --context
 # on each call. The live target never sets it, so a run against real EKS is
 # untouched.
@@ -150,7 +150,7 @@ trap on_failure EXIT
 #   operation: Action GetTemplateSummary is not supported.
 #
 # `aws cloudformation deploy` calls GetTemplateSummary to resolve parameters and
-# capabilities, and floci does not implement it (#45). It works against a stack
+# capabilities, and floci does not implement it. It works against a stack
 # that does not exist and fails against one that does — so a *fresh* floci is
 # what keeps the AWS plane on the create path.
 #
